@@ -131,7 +131,7 @@ GUIDE_JS = r"""
     if (j.kind === 'warn') mk.classList.add('alarm');
     if (j.kind === 'good') mk.classList.add('cheer');
     stamp(el, j.stamp, j.kind);
-    D.dispatchEvent(new CustomEvent('pph-step', {detail: {kind: j.kind, stamp: j.stamp, queue: !!el.querySelector('button'),
+    D.dispatchEvent(new CustomEvent('pph-step', {detail: {kind: j.kind, stamp: j.stamp, queue: /status:/.test(el.innerText || ''),
       pkg: (grab(el.innerText || '', /^\s*([A-Za-z0-9_.\-]+)/) || '').trim()}}));
     await say(j.say, j.kind, 3600);
     mk.classList.remove('alarm', 'cheer');
