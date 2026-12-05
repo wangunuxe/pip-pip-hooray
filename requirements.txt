@@ -5,4 +5,5 @@ pandas
 pyarrow
 numpy
 streamlit
+altair
 python-dotenv

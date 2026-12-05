@@ -33,18 +33,38 @@ def _series(source: str, cutoff: dt.date) -> str:
         HAVING length(series) >= 56"""
 
 
-def run_forecast(run_id: str, cutoff: dt.date, kind: str, source: str = "total",
-                 model: str = "Timestral-209M", horizon: int = HORIZON) -> int:
-    ch = get_client()
-    ch.command(f"""
+def build_forecast_sql(run_id: str, cutoff: dt.date, kind: str, source: str = "total",
+                       model: str = "Timestral-209M", horizon: int = HORIZON) -> str:
+    return f"""
         INSERT INTO radar.forecasts
             (run_id, package, made_at, cutoff_date, target_date, model, q10, q50, q90, q95, kind, q05, q99)
         SELECT '{run_id}', package, now(), toDate('{cutoff}'), toDate('{cutoff}') + h, '{model}',
                q[h][3], q[h][4], q[h][5], q[h][6], '{kind}', q[h][2], q[h][7]
-        FROM (SELECT package, timestral_forecast(series, {horizon}, '{model}') AS q FROM ({_series(source, cutoff)}))
+        FROM (SELECT package, timestral_forecast(series, {horizon}, '{model}') AS q
+              FROM ({_series(source, cutoff)}))
         ARRAY JOIN range(1, {horizon + 1}) AS h
-        SETTINGS max_block_size = 256""")
+        SETTINGS max_block_size = 256"""
+
+
+def run_forecast(run_id: str, cutoff: dt.date, kind: str, source: str = "total",
+                 model: str = "Timestral-209M", horizon: int = HORIZON) -> int:
+    ch = get_client()
+    ch.command(build_forecast_sql(run_id, cutoff, kind, source, model, horizon))
     return int(ch.command(f"SELECT uniqExact(package) FROM radar.forecasts WHERE run_id = '{run_id}' AND kind = '{kind}'"))
+
+
+def detection_results(run_id: str, source: str = "total", min_days: int = 4):
+    table, col, final = _source(source)
+    kind = f"detect_{source}"
+    return get_client().query_df(f"""
+        SELECT f.package AS package, countIf(a.v > f.q95) AS days_above_q95, countIf(a.v > f.q99) AS days_above_q99,
+               sum(a.v) AS actual_7d, sum(f.q50) AS expected_7d, actual_7d / greatest(expected_7d, 1) AS lift
+        FROM (SELECT * FROM radar.forecasts WHERE run_id = '{run_id}' AND kind = '{kind}') AS f
+        INNER JOIN (SELECT package, date, toFloat64({col}) AS v FROM {table}{final}) AS a
+            ON a.package = f.package AND a.date = f.target_date
+        GROUP BY package
+        HAVING days_above_q95 >= {min_days}
+        ORDER BY lift DESC""")
 
 
 def max_date(source: str = "total") -> dt.date:
@@ -91,19 +111,10 @@ def detect(model: str = "Timestral-209M", source: str = "total", window: int = 7
     """Forecast from max_date - window; breakout = actual > q95 on >= min_days of the last `window` days
     (compared day by day: daily quantiles are not additive)."""
     run_id = run_id or f"det-{source}-{uuid.uuid4().hex[:8]}"
-    table, col, final = _source(source)
     cutoff = max_date(source) - dt.timedelta(days=window)
     kind = f"detect_{source}"
     run_forecast(run_id, cutoff, kind, source, model, horizon=window)
-    df = get_client().query_df(f"""
-        SELECT f.package AS package, countIf(a.v > f.q95) AS days_above_q95, countIf(a.v > f.q99) AS days_above_q99,
-               sum(a.v) AS actual_7d, sum(f.q50) AS expected_7d, actual_7d / greatest(expected_7d, 1) AS lift
-        FROM (SELECT * FROM radar.forecasts WHERE run_id = '{run_id}' AND kind = '{kind}') AS f
-        INNER JOIN (SELECT package, date, toFloat64({col}) AS v FROM {table}{final}) AS a
-            ON a.package = f.package AND a.date = f.target_date
-        GROUP BY package
-        HAVING days_above_q95 >= {min_days}
-        ORDER BY lift DESC""")
+    df = detection_results(run_id, source=source, min_days=min_days)
     return run_id, df
 
 
