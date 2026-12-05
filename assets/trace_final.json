@@ -1,0 +1,249 @@
+{
+ "trace_id": "37bf191a30418098aefa829e104fc153",
+ "url": "https://cloud.langfuse.com/project/cmxae4c9f01eead0juafiai6a/traces/37bf191a30418098aefa829e104fc153",
+ "observations": [
+  {
+   "id": "2041728223ba2136",
+   "parentObservationId": null,
+   "name": "orchestrator",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:06:40.515Z",
+   "endTime": "2026-12-05T14:09:21.822Z",
+   "cost": null
+  },
+  {
+   "id": "79e7781fad883b2d",
+   "parentObservationId": "2041728223ba2136",
+   "name": "data_agent",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:06:40.730Z",
+   "endTime": "2026-12-05T14:06:40.923Z",
+   "cost": null
+  },
+  {
+   "id": "b26930f4301ed042",
+   "parentObservationId": "79e7781fad883b2d",
+   "name": "sql:data_status",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:06:40.731Z",
+   "endTime": "2026-12-05T14:06:40.761Z",
+   "cost": null
+  },
+  {
+   "id": "096b79d76a07a06c",
+   "parentObservationId": "79e7781fad883b2d",
+   "name": "sql:ecosystem_28d_shift",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:06:40.761Z",
+   "endTime": "2026-12-05T14:06:40.889Z",
+   "cost": null
+  },
+  {
+   "id": "c7c4e76f86b17035",
+   "parentObservationId": "79e7781fad883b2d",
+   "name": "sql:categories",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:06:40.889Z",
+   "endTime": "2026-12-05T14:06:40.923Z",
+   "cost": null
+  },
+  {
+   "id": "9f7d11d3907d8676",
+   "parentObservationId": "2041728223ba2136",
+   "name": "orchestrator.plan",
+   "type": "GENERATION",
+   "startTime": "2026-12-05T14:06:40.924Z",
+   "endTime": "2026-12-05T14:07:00.398Z",
+   "cost": null
+  },
+  {
+   "id": "99332935fbbafa0a",
+   "parentObservationId": "2041728223ba2136",
+   "name": "forecast_agent",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:07:00.398Z",
+   "endTime": "2026-12-05T14:07:00.661Z",
+   "cost": null
+  },
+  {
+   "id": "6c263db27ae4357c",
+   "parentObservationId": "99332935fbbafa0a",
+   "name": "sql:reusable_detect_run",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.399Z",
+   "endTime": "2026-12-05T14:07:00.449Z",
+   "cost": null
+  },
+  {
+   "id": "79258ee31ef8b901",
+   "parentObservationId": "99332935fbbafa0a",
+   "name": "sql:reusable_detect_run",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.486Z",
+   "endTime": "2026-12-05T14:07:00.523Z",
+   "cost": null
+  },
+  {
+   "id": "bfb438e7435c2236",
+   "parentObservationId": "99332935fbbafa0a",
+   "name": "sql:share_detect_cutoff",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.616Z",
+   "endTime": "2026-12-05T14:07:00.635Z",
+   "cost": null
+  },
+  {
+   "id": "9bffde50ea2de651",
+   "parentObservationId": "99332935fbbafa0a",
+   "name": "sql:watchlist_focus",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.636Z",
+   "endTime": "2026-12-05T14:07:00.652Z",
+   "cost": null
+  },
+  {
+   "id": "8faa645ae392dd61",
+   "parentObservationId": "6bc9d074032a9ede",
+   "name": "sql:reusable_detect_run",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.661Z",
+   "endTime": "2026-12-05T14:07:00.680Z",
+   "cost": null
+  },
+  {
+   "id": "6bc9d074032a9ede",
+   "parentObservationId": "2041728223ba2136",
+   "name": "forecast_agent.nonci",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:07:00.661Z",
+   "endTime": "2026-12-05T14:07:00.747Z",
+   "cost": null
+  },
+  {
+   "id": "16c159bb336a661c",
+   "parentObservationId": "2041728223ba2136",
+   "name": "data_agent.ci_recovery",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:07:00.661Z",
+   "endTime": "2026-12-05T14:07:00.661Z",
+   "cost": null
+  },
+  {
+   "id": "eada815aaaccf74e",
+   "parentObservationId": "6bc9d074032a9ede",
+   "name": "sql:reusable_live_run",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.700Z",
+   "endTime": "2026-12-05T14:07:00.747Z",
+   "cost": null
+  },
+  {
+   "id": "e10964abc5b037af",
+   "parentObservationId": "2041728223ba2136",
+   "name": "critic",
+   "type": "EVALUATOR",
+   "startTime": "2026-12-05T14:07:00.748Z",
+   "endTime": "2026-12-05T14:07:59.411Z",
+   "cost": null
+  },
+  {
+   "id": "c0b0d421bbdae094",
+   "parentObservationId": "e10964abc5b037af",
+   "name": "sql:critic_ci_evidence",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.748Z",
+   "endTime": "2026-12-05T14:07:00.788Z",
+   "cost": null
+  },
+  {
+   "id": "b41338c88f7c5998",
+   "parentObservationId": "e10964abc5b037af",
+   "name": "sql:critic_shape_evidence",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.788Z",
+   "endTime": "2026-12-05T14:07:00.810Z",
+   "cost": null
+  },
+  {
+   "id": "5609d936dcbc25ef",
+   "parentObservationId": "e10964abc5b037af",
+   "name": "sql:critic_concentration_evidence",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.811Z",
+   "endTime": "2026-12-05T14:07:00.831Z",
+   "cost": null
+  },
+  {
+   "id": "f2f4ff2bc000264f",
+   "parentObservationId": "e10964abc5b037af",
+   "name": "sql:critic_share_interval_evidence",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:00.831Z",
+   "endTime": "2026-12-05T14:07:00.892Z",
+   "cost": null
+  },
+  {
+   "id": "a1a737371ab4287b",
+   "parentObservationId": "e10964abc5b037af",
+   "name": "critic.classify",
+   "type": "GENERATION",
+   "startTime": "2026-12-05T14:07:00.895Z",
+   "endTime": "2026-12-05T14:07:59.411Z",
+   "cost": null
+  },
+  {
+   "id": "c19c2a94b78f57d8",
+   "parentObservationId": "2041728223ba2136",
+   "name": "orchestrator.route",
+   "type": "SPAN",
+   "startTime": "2026-12-05T14:07:59.419Z",
+   "endTime": "2026-12-05T14:07:59.456Z",
+   "cost": null
+  },
+  {
+   "id": "affa5c0c0a9d9913",
+   "parentObservationId": "c19c2a94b78f57d8",
+   "name": "sql:competitor_benchmark",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:59.419Z",
+   "endTime": "2026-12-05T14:07:59.452Z",
+   "cost": null
+  },
+  {
+   "id": "670d2c7e4aa223d2",
+   "parentObservationId": "2041728223ba2136",
+   "name": "sql:forecast_summary",
+   "type": "TOOL",
+   "startTime": "2026-12-05T14:07:59.456Z",
+   "endTime": "2026-12-05T14:07:59.496Z",
+   "cost": null
+  },
+  {
+   "id": "3831894216cc37f3",
+   "parentObservationId": "2041728223ba2136",
+   "name": "drafter",
+   "type": "AGENT",
+   "startTime": "2026-12-05T14:07:59.496Z",
+   "endTime": "2026-12-05T14:08:55.671Z",
+   "cost": null
+  },
+  {
+   "id": "bc6cafcc59bc143f",
+   "parentObservationId": "3831894216cc37f3",
+   "name": "drafter.cards",
+   "type": "GENERATION",
+   "startTime": "2026-12-05T14:07:59.497Z",
+   "endTime": "2026-12-05T14:08:55.671Z",
+   "cost": null
+  },
+  {
+   "id": "e9affe2c5f42a2ea",
+   "parentObservationId": "2041728223ba2136",
+   "name": "orchestrator.final",
+   "type": "GENERATION",
+   "startTime": "2026-12-05T14:08:55.687Z",
+   "endTime": "2026-12-05T14:09:21.303Z",
+   "cost": null
+  }
+ ]
+}
