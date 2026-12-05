@@ -8,6 +8,7 @@ import streamlit as st
 
 from radar.db import get_client
 from radar.rules import growth_attribution, rule_verdict
+from radar.meerkat import meerkat_guide
 from radar.theme import apply_theme
 
 st.set_page_config(page_title="Pip Pip Hooray", page_icon="assets/logo.png", layout="wide")
@@ -21,6 +22,8 @@ def q(sql):
 apply_theme("Signal over Noise · Timestral forecasts in ClickHouse · Mistral agents · every action waits for a human")
 replay_default = os.getenv("PPH_REPLAY", "1").strip().lower() not in {"0", "false", "no", "off"}
 replay_mode = st.sidebar.toggle("Replay latest briefing (no LLM calls)", value=replay_default)
+with st.sidebar:
+    meerkat_guide(st.toggle("Meerkat guide", value=True))
 
 tab_fleet, tab_brief, tab_queue, tab_backtest, tab_bench, tab_pkg = st.tabs(
     ["Fleet vs organic", "Weekly briefing", "Approval queue", "Backtest", "ClickHouse vs competitors", "Package explorer"])
