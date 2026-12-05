@@ -1,9 +1,9 @@
-import asyncio, json, subprocess, sys, edge_tts
+import asyncio, json, os, subprocess, sys, edge_tts
 from narration import SEGMENTS
 VOICE = "en-US-AndrewNeural"; RATE = "+5%"
 vals = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
 async def main():
-    total = 0
+    os.makedirs("audio", exist_ok=True); total = 0
     for sid, text in SEGMENTS:
         t = text.format(**vals)
         await edge_tts.Communicate(t, VOICE, rate=RATE).save(f"audio/{sid}.mp3")
