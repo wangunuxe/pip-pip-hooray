@@ -55,7 +55,7 @@ Replay reads the stored plans, briefings, and Timestral forecast bands from Clic
 ## Links
 
 - Demo video: `[ ]`
-- Langfuse project: `[ ]`
+- Langfuse project: https://cloud.langfuse.com/project/cmxae4c9f01eead0juafiai6a — public trace of the demo run: https://cloud.langfuse.com/project/cmxae4c9f01eead0juafiai6a/traces/37bf191a30418098aefa829e104fc153
 - PRD: [PRD-pip-pip-hooray.md](PRD-pip-pip-hooray.md)
 - Demo script & judge Q&A: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
 
