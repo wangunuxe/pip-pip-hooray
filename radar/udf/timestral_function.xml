@@ -1,0 +1,28 @@
+<functions>
+    <function>
+        <name>timestral_forecast</name>
+        <type>executable_pool</type>
+        <command>timestral_udf.py</command>
+        <execute_direct>1</execute_direct>
+        <format>JSONEachRow</format>
+        <return_type>Array(Array(Float64))</return_type>
+        <return_name>result</return_name>
+        <argument>
+            <type>Array(Float64)</type>
+            <name>series</name>
+        </argument>
+        <argument>
+            <type>UInt16</type>
+            <name>horizon</name>
+        </argument>
+        <argument>
+            <type>String</type>
+            <name>model</name>
+        </argument>
+        <pool_size>2</pool_size>
+        <send_chunk_header>1</send_chunk_header>
+        <command_read_timeout>1200000</command_read_timeout>
+        <command_write_timeout>1200000</command_write_timeout>
+        <max_command_execution_time>1200</max_command_execution_time>
+    </function>
+</functions>
