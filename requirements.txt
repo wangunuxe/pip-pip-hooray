@@ -1,0 +1,9 @@
+clickhouse-connect
+mistralai
+langfuse
+pandas
+pyarrow
+numpy
+streamlit
+altair
+python-dotenv
