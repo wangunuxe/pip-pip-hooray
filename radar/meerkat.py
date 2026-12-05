@@ -5,7 +5,7 @@ from pathlib import Path
 
 import streamlit.components.v1 as components
 
-SPRITE = Path(__file__).resolve().parent.parent / "assets" / "meerkat.png"
+SPRITE = Path(__file__).resolve().parent.parent / "assets" / "meerkat.svg"
 
 GUIDE_JS = r"""
 (function () {
@@ -15,25 +15,39 @@ GUIDE_JS = r"""
   const css = D.createElement('style');
   css.textContent = `
   #pph-mk {position:fixed; left:40px; top:70vh; z-index:99999; pointer-events:none;
-           transition:left 1.6s linear, top 1.6s linear; width:72px;}
-  #pph-mk img {width:72px; image-rendering:pixelated; display:block; filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));}
-  #pph-mk.walk img {animation:pph-hop .28s steps(2) infinite;}
-  #pph-mk.flip img {transform:scaleX(-1);}
-  #pph-mk.flip.walk img {animation:pph-hop-flip .28s steps(2) infinite;}
-  #pph-mk.alarm img {animation:pph-alarm .18s steps(2) 6;}
-  #pph-mk.cheer img {animation:pph-cheer .35s ease-in-out 4;}
-  @keyframes pph-hop {0%{transform:translateY(0)}100%{transform:translateY(-6px)}}
-  @keyframes pph-hop-flip {0%{transform:scaleX(-1) translateY(0)}100%{transform:scaleX(-1) translateY(-6px)}}
-  @keyframes pph-alarm {0%{transform:translateX(-3px)}100%{transform:translateX(3px)}}
-  @keyframes pph-cheer {0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
-  #pph-bubble {position:absolute; bottom:100%; left:50%; transform:translateX(-30%); margin-bottom:8px;
-     min-width:210px; max-width:300px; padding:8px 10px; background:#0B0B0B; color:#F4F4F0;
-     border:3px solid #FAFF69; font:600 12.5px/1.35 ui-monospace,Menlo,monospace;
-     box-shadow:4px 4px 0 #FF8205; opacity:0; transition:opacity .2s;}
+           transition:left 1.6s linear, top 1.6s linear; width:76px;}
+  #pph-mk .wrap {transform-origin:center bottom; filter:drop-shadow(0 6px 8px rgba(0,0,0,.42));}
+  #pph-mk.flip .wrap {transform:scaleX(-1);}
+  #pph-mk svg {width:76px; height:88px; display:block; animation:pph-breathe 1.8s infinite ease-in-out;}
+  #pph-mk.walk svg {animation:pph-bob .32s infinite ease-in-out;}
+  #pph-mk.walk .leg-left {animation:pph-legA .32s infinite steps(2);}
+  #pph-mk.walk .leg-right {animation:pph-legB .32s infinite steps(2);}
+  #pph-mk.alarm svg {animation:pph-shake .42s infinite ease-in-out;}
+  #pph-mk.cheer svg {animation:pph-jump .65s infinite ease-out;}
+  #pph-mk.cheer #paws-normal {display:none;} #pph-mk.cheer #paws-cheer {display:inline !important;}
+  #pph-mk .pph-ant {animation:pph-blink 1s steps(2) infinite;}
+  @keyframes pph-breathe {0%,100%{transform:translateY(0) scaleY(1)} 50%{transform:translateY(-2px) scaleY(1.02)}}
+  @keyframes pph-bob {0%,100%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-4px) rotate(-3deg)} 75%{transform:translateY(-4px) rotate(3deg)}}
+  @keyframes pph-jump {0%,100%{transform:translateY(0) scale(1)} 30%{transform:translateY(-18px) scale(1.08)} 55%{transform:translateY(-6px) scale(.97)} 80%{transform:translateY(-14px) scale(1.05)}}
+  @keyframes pph-shake {0%,100%{transform:translateX(0) rotate(0)} 20%{transform:translateX(-5px) rotate(-6deg)} 40%{transform:translateX(5px) rotate(6deg)} 60%{transform:translateX(-4px) rotate(-4deg)} 80%{transform:translateX(4px) rotate(4deg)}}
+  @keyframes pph-legA {0%{transform:translateY(-2px)} 100%{transform:translateY(1px)}}
+  @keyframes pph-legB {0%{transform:translateY(1px)} 100%{transform:translateY(-2px)}}
+  @keyframes pph-blink {0%{fill:#FAFF69} 100%{fill:#FF6B00}}
+  #pph-bubble {position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:4px;
+     width:max-content; max-width:300px; padding:6px 10px; background:#0B0D10; color:#F8FAFC; border-radius:6px;
+     border:2px solid #FF6B00; font:700 12.5px/1.35 'JetBrains Mono', ui-monospace, Menlo, monospace;
+     box-shadow:0 6px 18px rgba(0,0,0,.5); opacity:0; transition:opacity .2s;}
   #pph-bubble.show {opacity:1;}
-  #pph-bubble.warn {border-color:#E10500; box-shadow:4px 4px 0 #FA500F;}
-  #pph-bubble.good {border-color:#3DDC84; box-shadow:4px 4px 0 #FAFF69;}
-  #pph-bubble.hold {border-color:#FFAF00;}
+  #pph-bubble.warn {background:#DC2626; color:#FEF08A; border-color:#FDE047;}
+  #pph-bubble.good {background:#065F46; color:#ECFDF5; border-color:#34D399;}
+  #pph-bubble.hold {background:#FACC15; color:#0B0D10; border-color:#0B0D10;}
+  #pph-ctl {position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:999995; display:flex; gap:8px;
+     font:700 12px 'JetBrains Mono', ui-monospace, monospace;}
+  #pph-ctl button {background:#1A202C; color:#F8FAFC; border:1px solid #2A3241; border-radius:7px; padding:5px 10px; cursor:pointer;}
+  #pph-ctl button:hover {border-color:#FF6B00;}
+  #pph-ctl .dot {display:inline-block; width:8px; height:8px; border-radius:50%; background:#34D399; margin-right:6px;}
+  #pph-ctl.paused .dot {background:#94A3B8;}
+  .pph-off #pph-ctl {display:none;}
   .pph-checked {position:relative; transition:box-shadow .3s;}
   .pph-fix-warn {box-shadow:0 0 0 3px #E10500 inset, 0 0 18px rgba(225,5,0,.35) !important;}
   .pph-fix-good {box-shadow:0 0 0 3px #3DDC84 inset, 0 0 18px rgba(61,220,132,.3) !important;}
@@ -52,11 +66,23 @@ GUIDE_JS = r"""
   D.head.appendChild(css);
   const mk = D.createElement('div');
   mk.id = 'pph-mk';
-  mk.innerHTML = '<div id="pph-bubble"></div><img src="__SPRITE__" alt="meerkat guide"/>';
+  mk.innerHTML = '<div id="pph-bubble"></div><div class="wrap">__SVG__</div>';
   D.body.appendChild(mk);
+  const ctl = D.createElement('div');
+  ctl.id = 'pph-ctl';
+  ctl.innerHTML = '<button class="pt"><span class="dot"></span><span class="lb">Meerkat patrolling</span></button>'
+    + '<button class="ch">🎉 Cheer</button><button class="al">❗ Alert</button>';
+  D.body.appendChild(ctl);
   const bubble = mk.querySelector('#pph-bubble');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let enabled = true, busy = false, clickTarget = null;
+  let enabled = true, busy = false, clickTarget = null, paused = false;
+  ctl.querySelector('.pt').onclick = () => {
+    paused = !paused; ctl.classList.toggle('paused', paused);
+    ctl.querySelector('.lb').textContent = paused ? 'Patrol paused (click anywhere to summon)' : 'Meerkat patrolling';
+  };
+  async function react(cls, text, kind) { mk.classList.add(cls); await say(text, kind, 2200); mk.classList.remove(cls); }
+  ctl.querySelector('.ch').onclick = () => react('cheer', '🎉 REAL GROWTH! PIP PIP HOORAY!', 'good');
+  ctl.querySelector('.al').onclick = () => react('alarm', '❗ BOT TRAFFIC DETECTED!', 'warn');
   const visited = new WeakSet();
 
   function pos() { return {x: parseFloat(mk.style.left) || 40, y: parseFloat(mk.style.top) || W.innerHeight * 0.7}; }
@@ -142,7 +168,8 @@ GUIDE_JS = r"""
       if (!enabled || busy) continue;
       busy = true;
       try {
-        if (clickTarget) { const c = clickTarget; clickTarget = null; await walkTo(c.x - 36, c.y - 130); await say('On it! Checking this spot.', '', 1400); continue; }
+        if (clickTarget) { const c = clickTarget; clickTarget = null; await walkTo(c.x - 38, c.y - 90); await say('On my way! 🐾 In position, awaiting orders.', '', 1600); continue; }
+        if (paused) continue;
         const panel = activePanel();
         const todo = boxes(panel).map((el) => [el, judge(el)]).filter(([el, j]) => j && !visited.has(el));
         boxes(panel).forEach((el) => { const j = judge(el); const s = el.querySelector(':scope > .pph-stamp'); if (j && visited.has(el) && (!s || s.textContent !== j.stamp)) stamp(el, j.stamp, j.kind); });
@@ -156,8 +183,8 @@ GUIDE_JS = r"""
       } finally { busy = false; }
     }
   }
-  D.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#pph-map')) return; if (enabled) clickTarget = {x: e.clientX, y: e.clientY}; }, true);
-  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; const m = D.getElementById('pph-map'); if (m) m.style.display = v ? 'block' : 'none'; D.documentElement.classList.toggle('pph-off', !v); }};
+  D.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#pph-map, #pph-ctl')) return; if (enabled) clickTarget = {x: e.clientX, y: e.clientY}; }, true);
+  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; ctl.style.display = v ? 'flex' : 'none'; const m = D.getElementById('pph-map'); if (m) m.style.display = v ? 'block' : 'none'; D.documentElement.classList.toggle('pph-off', !v); }};
   W.__pphMeerkat.setEnabled(__ENABLED__);
   patrol();
 })();
@@ -249,7 +276,7 @@ MINIMAP_JS = r"""
       g.addEventListener('click', () => W.open(TRACE.url, '_blank'));
     });
     const [x, y] = P[cur];
-    el('image', {href: TRACE.sprite, x: x - 9, y: y - 30, width: 18, height: 29}, tr);
+    el('image', {href: TRACE.sprite, x: x - 11, y: y - 31, width: 22, height: 26}, tr);
   }
   const idx = (name) => Math.max(0, N.findIndex((n) => n.name === name));
   function goTo(target, note) {
@@ -306,10 +333,11 @@ def trace_nodes() -> dict:
 
 
 def meerkat_guide(enabled: bool = True):
-    sprite = "data:image/png;base64," + base64.b64encode(SPRITE.read_bytes()).decode()
+    svg = SPRITE.read_text()
+    sprite = "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
     trace = trace_nodes()
     trace["sprite"] = sprite
-    code = GUIDE_JS.replace("__SPRITE__", sprite).replace("__ENABLED__", "true" if enabled else "false")
+    code = GUIDE_JS.replace("__SVG__", svg.replace("'", '"')).replace("__ENABLED__", "true" if enabled else "false")
     code += MINIMAP_JS.replace("__TRACE__", json.dumps(trace))
     components.html(
         "<script>const d = window.parent.document; const s = d.createElement('script');"
