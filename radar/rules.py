@@ -2,6 +2,36 @@
 import math
 
 
+def growth_attribution(recent_total, baseline_total, recent_top_share, baseline_top_share):
+    try:
+        recent_total, baseline_total, recent_top_share, baseline_top_share = map(
+            float, (recent_total, baseline_total, recent_top_share, baseline_top_share)
+        )
+    except (TypeError, ValueError):
+        return None, None
+    if not all(math.isfinite(v) for v in (
+        recent_total, baseline_total, recent_top_share, baseline_top_share
+    )):
+        return None, None
+
+    recent_daily = recent_total / 7
+    baseline_daily = baseline_total / 28
+    top_country_share_of_increase = None
+    if recent_daily > baseline_daily:
+        top_country_share_of_increase = (
+            recent_daily * recent_top_share - baseline_daily * baseline_top_share
+        ) / (recent_daily - baseline_daily)
+    baseline_rest = baseline_daily * (1 - baseline_top_share)
+    rest_lift = None
+    if baseline_rest > 0:
+        recent_rest = recent_daily * (1 - recent_top_share)
+        rest_lift = recent_rest / baseline_rest
+    return (
+        round(top_country_share_of_increase, 3) if top_country_share_of_increase is not None else None,
+        round(rest_lift, 3) if rest_lift is not None else None,
+    )
+
+
 def rule_verdict(e: dict) -> str:
     """Deterministic baseline the LLM critic is scored against."""
     def number(key):
@@ -17,6 +47,10 @@ def rule_verdict(e: dict) -> str:
     country_share = number("top_country_share")
     installer_share = number("top_installer_share")
     if country_share is not None and country_share >= 0.9 and installer_share is not None and installer_share >= 0.95:
+        return "bot_or_ci"
+    country_increase = number("top_country_share_of_increase")
+    rest_lift = number("rest_lift")
+    if country_increase is not None and country_increase >= 0.9 and rest_lift is not None and rest_lift < 1.2:
         return "bot_or_ci"
     ci_share = number("ci_share_7d")
     nonci_lift = number("nonci_lift")
