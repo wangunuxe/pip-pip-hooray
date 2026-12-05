@@ -112,7 +112,8 @@ GUIDE_JS = r"""
       if (/status:\s*rejected/.test(t)) return {kind:'hold', stamp:'REJECTED', say:`${pkg}: a human rejected this. Nothing was sent.`};
       if (/critic:\s*bot_or_ci/.test(t)) return {kind:'warn', stamp:'FLEET · PARKED', say:`⚠ ${pkg} is fleet traffic. I parked the card; no outreach.`};
       if (/critic:\s*unclear/.test(t)) return {kind:'hold', stamp:'TOO UNCERTAIN', say:`${pkg}: interval too wide. Needs a human call.`};
-      return {kind:'good', stamp:'WAITING FOR HUMAN', say:`${pkg}: real breakout. I won't act alone — press Approve or Reject.`};
+      if (/critic:\s*real_growth/.test(t)) return {kind:'good', stamp:'WAITING FOR HUMAN', say:`${pkg}: real breakout. I won't act alone — press Approve or Reject.`};
+      return {kind:'hold', stamp:'HUMAN REVIEW', say:`${pkg}: not a clear breakout (${grab(t, /critic:\s*([a-z_]+)/) || 'unclear'}). Waiting for a human.`};
     }
     return null;
   }
