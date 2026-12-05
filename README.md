@@ -25,11 +25,32 @@ Held-out last 28 days, 2,017 series, ClickPy data through 2026-12-03.
 | Median WAPE, normalized by total PyPI | 0.073 | 0.084 |
 | Median WAPE, raw totals | 0.083 | 0.089 |
 | q10–q90 coverage | 81% | — |
-| q95 exceedance | `[ ]` | — |
+| q95 exceedance | 4.75% (share-normalized); 2.23% (raw totals) | — |
 
 **The `ci` flag is not enough:** cchardet, ansicolors and dask-expr "break out" together (~1.55x, ~7M downloads each in 7 days) with one fingerprint — 98.8–99.4% US, 98.1–99.6% pip, 95.7–99.9% one version — while PyPI's `ci` flag marks only 0.2–1.8% as CI. Our Critic flags them as one machine fleet. Contrast: agent-client-protocol (1.71x, 216 countries, US 49%).
 
 Today's 28-day forecasts are stored in the `forecasts` table with creation time and cutoff, so they can be scored against future data.
+
+## Run the demo from snapshot
+
+1. Install a local ClickHouse server using the [official installation guide](https://clickhouse.com/docs/install) and start its HTTP interface on `localhost:8123` (the default rootless setup uses user `default` with an empty password).
+2. Install the Python dependencies with `pip install -r requirements.txt`.
+3. Copy `data/pph_snapshot.tar.gz` into this repository and extract it:
+   ```bash
+   mkdir -p data
+   tar -xzf data/pph_snapshot.tar.gz -C data
+   ```
+4. Load the Parquet data and create the `radar` schema over ClickHouse HTTP:
+   ```bash
+   python scripts/load_snapshot.py --snapshot data/snapshot
+   ```
+   Set `CLICKHOUSE_HOST`, `CLICKHOUSE_PORT`, `CLICKHOUSE_USER`, and `CLICKHOUSE_PASSWORD` if your server differs from the defaults.
+5. Start the UI in replay mode:
+   ```bash
+   PPH_REPLAY=1 streamlit run app.py
+   ```
+
+Replay reads the stored plans, briefings, and Timestral forecast bands from ClickHouse; it does not call an LLM or require the Timestral UDF. The loader recreates the share view from `downloads_daily`.
 
 ## Links
 
