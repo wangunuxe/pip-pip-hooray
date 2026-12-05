@@ -381,7 +381,7 @@ def run(request: str = "What should DevRel act on this week?", trigger: str = "m
             cat_of = dict(zip(wl.package, wl.category))
             # watchlist (AI/data focus) candidates first, then the biggest movers from the full universe
             ordered = sorted(share_candidates.package, key=lambda p: (p not in cat_of, -float(share_candidates.set_index("package").loc[p, "lift"])))
-            cands = ordered[: int(plan.get("max_candidates", 12))]
+            cands = ordered[: max(10, int(plan.get("max_candidates", 12)))]
             fa.update(output={"detect_share_run": det_share_run, "detect_total_run": det_total_run,
                               "detect_share_cutoff": str(det_share_cutoff), "candidates": cands,
                               "universe_breakouts": len(share_candidates)})
