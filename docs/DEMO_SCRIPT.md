@@ -1,38 +1,38 @@
-# Pip Pip Hooray — Demo Script (≤ 3:15) + Judge Q&A
+# Pip Pip Hooray — Demo Script (≤ 3:00) + Judge Q&A
 
-Recorded from **pre-computed tables** (one full agent run already stored in ClickHouse + Langfuse). No live LLM calls during recording.
+Follows the organizers' five beats: **01** question → **02** orchestrator plan and which agent takes each step → **03** the SQL and forecast call → **04** the decision with its range → **05** the Langfuse trace with latency and cost.
 
-> Real ClickPy data through 2026-12-03. Numbers still in `[brackets]` come from the real agent run (verdicts + trace URL) and must be filled before recording. Rehearse with a timer: hard stop at 3:15.
+Recorded from the final snapshot (run `run-20261205-140640-5ac3`, `PPH_REPLAY=1`). No live LLM calls during recording. All numbers below are from that run.
 
-## Script (≤ 3:15 — judging slot is 5 min including Q&A)
+| Beat | Time | Screen | Say |
+|---|---|---|---|
+| 01 Cold open | 0:00–0:11 | `video/coldopen/coldopen.mp4` (built by `video/coldopen/build.sh`): AI-generated real-life stills with a slow push-in — developer typing `pip install agent-client-protocol` → DevRel stand-up, whiteboard "What should we act on this week?" → server room | "Every day, developers pick new tools. Every Monday, DevRel asks: what should we act on this week? But millions of those downloads are machines." |
+| 01 Question | 0:11–0:20 | **Weekly briefing** tab: request "What should DevRel act on this week?" → click **Generate this week's briefing** | "So we ask Pip Pip Hooray." |
+| 02 Plan + agents | 0:20–0:45 | Replay step 1 (orchestrator plan) and step 2 (normalization note), then the Langfuse trace tree: `orchestrator` → `data_agent` → `forecast_agent` → `critic` → `orchestrator.route` → `drafter` | "Mistral Large 4 writes the plan: focus on data, vector and observability packages, require 4+ days above q95, benchmark competitors. Each step goes to an agent. The data agent finds all-PyPI downloads fell 13.8% since late August, so every series is rebased to share of PyPI." |
+| 03 SQL + forecast | 0:45–1:15 | Replay step 3 (`INSERT INTO radar.forecasts … SELECT timestral_forecast(series, 28, 'Timestral-209M')`), step 4 (agent-client-protocol q10–q90 band, total + non-CI) | "The numbers come from one SQL statement: ClickHouse pipes each series into Timestral through a UDF and writes 28 days of quantiles for 2,017 packages into a table." |
+| 04 Decision with range | 1:15–2:05 | **Fleet vs organic** cards (cchardet / ansicolors / dask-expr → `bot_or_ci`), agent-client-protocol card, then **Approval queue** → agent-client-protocol `integration` card → click **Approve** | "Six signals, not one flag: 99% US, 99% pip, one pinned version — one machine fleet, ignore. agent-client-protocol is real: 216 countries, US 49%. Decision: **build the ClickHouse connector, sized for 2.13M non-CI downloads/day at q90, or 1.45M/day at the median.** Same window, duckdb is +15.6% above forecast, clickhouse-connect +0.3% — a hypothesis, so it waits for a human." |
+| 05 Langfuse | 2:05–2:40 | [Public trace of this run](https://cloud.langfuse.com/project/cmxae4c9f01eead0juafiai6a/traces/37bf191a30418098aefa829e104fc153): header latency + cost → `orchestrator.route` (`llm_calls_saved` = 7) → Scores | "The Langfuse trace for that exact run: 2 minutes 41 seconds, $0.041. Every prompt, SQL query and tool call. The router skipped 7 LLM calls on bots. And the approval I just clicked is already a score." |
+| Close | 2:40–3:00 | **Backtest** tab → misses list | "Held-out 28 days: median WAPE 0.073 vs 0.084 seasonal-naive, 81% inside q10–q90. Today's forecasts are stored — score us next week. Pip Pip Hooray." |
 
-### 0:00–0:15 — Hook
-**Screen:** cchardet, ansicolors, dask-expr charts side by side, all spiking the same week.
-**Say:** "Three unrelated packages break out in the same week: ~1.55x lift, ~7 million downloads each. PyPI's `ci` flag says 98.2–99.8% of it is *not* CI. A detector that trusts that flag reports three breakouts. Watch."
+## Recording notes
 
-### 0:15–1:00 — One click: plan, SQL, forecast
-**Action:** click **Generate this week's briefing** ("What should DevRel act on this week?").
-**Screen (fast cuts):** orchestrator plan → SQL calling `timestral_forecast(...)` → q10–q90 band with total + non-CI lines.
-**Say:** "Mistral Large 4 splits the question across five agents. The data agent measured a `[X%]` drop in total PyPI downloads since late August and switched everything to share-of-PyPI. Forecasts come from Timestral, called straight from ClickHouse SQL: 28-day quantile bands for 2,017 packages."
+- The replay UI shows the plan as JSON without agent names; beat 02 shows agent ownership through the Langfuse trace tree.
+- The agent-client-protocol card's competitor note says duckdb +38.2% (LLM-computed total growth). The benchmark figure is +15.6% (share-normalized excess growth). Don't zoom on that line; say +15.6%.
+- Use only the public trace `37bf191a…`. Older traces are private.
+- Don't present acryl-datahub as organic growth: it is a Singapore mirror (101% of its increase from SG).
 
-### 1:00–1:45 — Fleet vs organic (D1)
-**Screen:** Streamlit tab "Fleet vs organic": three cards, 6 signals each, plus agent-client-protocol.
-**Say:** "Six signals, not one field. All three share one fingerprint: 98.8–99.4% US, 98.1–99.6% pip, 95.7–99.9% one version. Not three breakouts — one machine fleet. Verdict: ignore. agent-client-protocol: 1.71x, 216 countries, the US only 49% — real developers."
-**Say (one line):** "The orchestrator doesn't waste effort on the fleet: it skips competitor benchmarking for bots and wide-interval packages."
+## Fallback numbers
 
-### 1:45–2:25 — Real breakout → where ClickHouse is behind (D2) → human gate
-**Screen:** real-breakout card: band, non-CI line, competitor panel.
-**Say:** "`[package]`: above q95 on `[N]` of the last 7 days, normalized. Same window: `[competitor]` excess growth `[+X%]`, clickhouse-connect `[+Y%]`. Hypothesis: developers here pick `[competitor]`. Action: build the integration — pending human approval."
-**Action:** click **Approve** → `devrel_actions` row flips `pending → approved`.
-
-### 2:25–2:50 — Langfuse, live
-**Screen:** refresh the Langfuse trace of this run.
-**Say:** "Every prompt, SQL query, and tool call, with cost — `[$X]` for this run. The `orchestrator.route` span shows the short-circuit: `[N]` LLM calls saved. And the approval I just clicked is already here as scores: `critic_agreement`, `rule_vs_llm_agreement`, `human_gate_compliance`."
-
-### 2:50–3:15 — Proof
-**Screen:** backtest table → misses list.
-**Say:** "2,017 packages, last 28 days held out: median WAPE 0.073 vs 0.084 seasonal-naive, q10–q90 coverage 81%, q95 exceedance 4.75% against a 5% target. Here's where we were wrong. Today's forecasts are stored — score us next week."
-**Close:** "Pip Pip Hooray: who real developers pick, where ClickHouse is behind, what to do this week."
+| Item | Value |
+|---|---|
+| Run | `run-20261205-140640-5ac3` (mistral-large-4) |
+| Latency / cost | 161 s / $0.041 |
+| `llm_calls_saved` | 7 |
+| `rule_vs_llm_agreement` / `human_gate_compliance` | 1.00 / 1.00 |
+| bot_or_ci | cchardet, ansicolors, dask-expr, papermill, swifter, acryl-datahub |
+| real_growth | agent-client-protocol, datadog-api-client, onnx-ir |
+| agent-client-protocol 28d forecast | non-CI median 1.45M/day (q90 2.13M); total median 1.73M/day (q90 2.58M) |
+| All-PyPI drop since late Aug | −13.8% |
 
 ## Judge Q&A
 

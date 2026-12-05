@@ -6,11 +6,11 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 LEAD, TAIL = 0.3, 0.7
 # (fraction of shot where the caption starts, text). Each caption shows until the next one.
 CAPTIONS = {
- "S1": [(0, '3 "breakouts" · PyPI ci flag: ~99% human')],
- "S2": [(0, "Mistral Large 4 → 5 agents"), (0.35, "PyPI total −{drop_num}% → share-normalized"), (0.65, "Timestral, called from ClickHouse SQL")],
- "S3": [(0, "6 signals, not 1 flag"), (0.3, "1 machine fleet → ignore"), (0.6, "216 countries · US 49% → real"), (0.85, "Fleets skip benchmarking")],
- "S4": [(0, "Who is ClickHouse losing to?"), (0.55, "Hypothesis · human approves")],
- "S5": [(0, "Every step traced in Langfuse"), (0.6, "Approve click → live scores")],
+ "S1": [(0, "01 · What should DevRel act on this week?")],
+ "S2": [(0, "02 · Mistral Large 4 plan → 5 agents"), (0.6, "PyPI total −13.8% → share-normalized")],
+ "S3": [(0, "03 · Timestral, called from ClickHouse SQL")],
+ "S4": [(0, "6 signals → 1 machine fleet → ignore"), (0.4, "04 · Connector: 2.13M/day at q90 · 1.45M at median"), (0.8, "Hypothesis · human approves")],
+ "S5": [(0, "05 · Langfuse: 2m41s · $0.041 per run"), (0.6, "Approve click → live score")],
  "S6": [(0, "WAPE 0.073 vs 0.084 · 81% in q10–q90"), (0.6, "Forecasts stored — score us next week")],
 }
 END_CARD = ("Pip Pip Hooray", "github.com/wangunuxe/pip-pip-hooray", 4.0)
