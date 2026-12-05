@@ -38,6 +38,22 @@ GUIDE_JS = r"""
      border:2px solid #FF6B00; font:700 12.5px/1.35 'JetBrains Mono', ui-monospace, Menlo, monospace;
      box-shadow:0 6px 18px rgba(0,0,0,.5); opacity:0; transition:opacity .2s;}
   #pph-bubble.show {opacity:1;}
+  #pph-fx {position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:2px;
+     display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0; transition:opacity .15s;}
+  #pph-fx.show {opacity:1;}
+  #pph-fx .emo {font:900 18px/1 'JetBrains Mono', ui-monospace, monospace; padding:7px 9px; border-radius:6px;
+     border:3px solid #0B0D10; box-shadow:0 3px 0 rgba(0,0,0,.5); animation:pph-pop .5s steps(3) infinite alternate;}
+  #pph-fx .tag {width:max-content; padding:5px 10px; border-radius:6px; border:2px solid;
+     font:800 12.5px 'JetBrains Mono', ui-monospace, monospace; letter-spacing:.04em; background:#0B0D10;}
+  #pph-fx.warn .emo {background:#DC2626; color:#FDE047; border-color:#FDE047;}
+  #pph-fx.warn .tag {color:#FDBA74; border-color:#FF6B00;}
+  #pph-fx.good .emo {background:#065F46; color:#ECFDF5; border-color:#34D399;}
+  #pph-fx.good .tag {color:#FAFF69; border-color:#34D399; background:#064E3B;}
+  #pph-fx.hold .emo {background:#FACC15; color:#0B0D10;}
+  #pph-fx.hold .tag {color:#FAFF69; border-color:#FACC15;}
+  @keyframes pph-pop {0%{transform:translateY(0) scale(1)} 100%{transform:translateY(-4px) scale(1.12)}}
+  #pph-mk.tilt svg {animation:pph-tilt 1.2s infinite ease-in-out;}
+  @keyframes pph-tilt {0%,100%{transform:rotate(0)} 35%{transform:rotate(10deg)} 70%{transform:rotate(-6deg)}}
   #pph-bubble.warn {background:#DC2626; color:#FEF08A; border-color:#FDE047;}
   #pph-bubble.good {background:#065F46; color:#ECFDF5; border-color:#34D399;}
   #pph-bubble.hold {background:#FACC15; color:#0B0D10; border-color:#0B0D10;}
@@ -66,7 +82,7 @@ GUIDE_JS = r"""
   D.head.appendChild(css);
   const mk = D.createElement('div');
   mk.id = 'pph-mk';
-  mk.innerHTML = '<div id="pph-bubble"></div><div class="wrap">__SVG__</div>';
+  mk.innerHTML = '<div id="pph-bubble"></div><div id="pph-fx"><div class="emo"></div><div class="tag"></div></div><div class="wrap">__SVG__</div>';
   D.body.appendChild(mk);
   const ctl = D.createElement('div');
   ctl.id = 'pph-ctl';
@@ -80,9 +96,21 @@ GUIDE_JS = r"""
     paused = !paused; ctl.classList.toggle('paused', paused);
     ctl.querySelector('.lb').textContent = paused ? 'Patrol paused (click anywhere to summon)' : 'Meerkat patrolling';
   };
-  async function react(cls, text, kind) { mk.classList.add(cls); await say(text, kind, 2200); mk.classList.remove(cls); }
-  ctl.querySelector('.ch').onclick = () => react('cheer', '🎉 REAL GROWTH! PIP PIP HOORAY!', 'good');
-  ctl.querySelector('.al').onclick = () => react('alarm', '❗ BOT TRAFFIC DETECTED!', 'warn');
+  const FX = {warn: ['alarm', '!!!', 'FAKE CI / BOT CLUSTER!'], good: ['cheer', '🎉', 'REAL GROWTH! HOORAY!'], hold: ['tilt', '?', 'NEEDS A HUMAN?']};
+  async function emote(kind, tag, ms) {
+    const fx = mk.querySelector('#pph-fx'), f = FX[kind];
+    mk.classList.add(f[0]);
+    fx.className = 'show ' + kind;
+    fx.querySelector('.emo').textContent = f[1];
+    fx.querySelector('.tag').textContent = (kind === 'hold' ? '? ' : kind === 'good' ? '🎉 ' : '') + (tag || f[2]);
+    fit(fx);
+    await sleep(ms || 1800);
+    fx.className = '';
+  }
+  function calm() { mk.classList.remove('alarm', 'cheer', 'tilt'); }
+  async function react(kind) { await emote(kind, null, 2400); calm(); }
+  ctl.querySelector('.ch').onclick = () => react('good');
+  ctl.querySelector('.al').onclick = () => react('warn');
   const visited = new WeakSet();
 
   function pos() { return {x: parseFloat(mk.style.left) || 40, y: parseFloat(mk.style.top) || W.innerHeight * 0.7}; }
@@ -99,9 +127,17 @@ GUIDE_JS = r"""
     await sleep(t * 1000 + 60);
     mk.classList.remove('walk');
   }
+  function fit(box) {
+    box.style.transform = 'translateX(-50%)'; box.style.top = ''; box.style.bottom = '';
+    const r = box.getBoundingClientRect(), vw = D.documentElement.clientWidth;
+    const dx = r.left < 6 ? 6 - r.left : r.right > vw - 6 ? vw - 6 - r.right : 0;
+    box.style.transform = `translateX(calc(-50% + ${dx}px))`;
+    if (r.top < 6) { box.style.bottom = 'auto'; box.style.top = '100%'; }
+  }
   async function say(text, kind, ms) {
     bubble.className = 'show ' + (kind || '');
     bubble.textContent = text;
+    fit(bubble);
     await sleep(ms || 2600);
     bubble.className = '';
   }
@@ -154,13 +190,14 @@ GUIDE_JS = r"""
     const r2 = el.getBoundingClientRect();
     await walkTo(r2.left + r2.width / 2 - 36, Math.min(r2.bottom - 120, r2.top + 160));
     await say('sniff… sniff…', '', 900);
-    if (j.kind === 'warn') mk.classList.add('alarm');
-    if (j.kind === 'good') mk.classList.add('cheer');
     stamp(el, j.stamp, j.kind);
     D.dispatchEvent(new CustomEvent('pph-step', {detail: {kind: j.kind, stamp: j.stamp, queue: /status:/.test(el.innerText || ''),
       pkg: (grab(el.innerText || '', /^\s*([A-Za-z0-9_.\-]+)/) || '').trim()}}));
-    await say(j.say, j.kind, 3600);
-    mk.classList.remove('alarm', 'cheer');
+    const tag = /APPROVED/.test(j.stamp) ? 'APPROVED! HOORAY!' : /REJECTED/.test(j.stamp) ? 'REJECTED · NOTHING SENT'
+      : /WAITING/.test(j.stamp) ? 'REAL GROWTH · WAITING FOR HUMAN' : null;
+    await emote(j.kind, tag, 1900);
+    await say(j.say, j.kind, 3200);
+    calm();
   }
   async function patrol() {
     while (true) {
