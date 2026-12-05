@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Cold open: three generated stills with slow push-in, narration and one big caption each -> coldopen.mp4
 set -euo pipefail
+cd "$(dirname "$0")"
 FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
 shots=(shot1_pip shot2_standup shot3_fleet)
 caps=("Developers pick new tools" "What should we act on this week?" "...or is it machines?")
