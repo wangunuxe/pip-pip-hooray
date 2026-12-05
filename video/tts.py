@@ -1,6 +1,6 @@
 import asyncio, json, os, subprocess, sys, edge_tts
 from narration import SEGMENTS
-VOICE = "en-US-AndrewNeural"; RATE = "+5%"
+VOICE = os.environ.get("VOICE", "en-US-AndrewNeural"); RATE = os.environ.get("RATE", "+10%")
 vals = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
 async def main():
     os.makedirs("audio", exist_ok=True); total = 0
