@@ -7,9 +7,9 @@ LEAD, TAIL = 0.3, 0.7
 # (fraction of shot where the caption starts, text). Each caption shows until the next one.
 CAPTIONS = {
  "S1": [(0, "01 · What should DevRel act on this week?")],
- "S2": [(0, "02 · Mistral Large 4 plan → 5 agents"), (0.6, "PyPI total −13.8% → share-normalized")],
+ "S2": [(0, "02 · Mistral Large 4 plan → 6 agent steps"), (0.6, "PyPI total −13.8% → share-normalized")],
  "S3": [(0, "03 · Timestral, called from ClickHouse SQL")],
- "S4": [(0, "6 signals → 1 machine fleet → ignore"), (0.4, "04 · Connector: 2.13M/day at q90 · 1.45M at median"), (0.8, "Hypothesis · human approves")],
+ "S4": [(0, "Meerkat critic: 6 signals → fleet → ignore"), (0.4, "04 · Connector: 2.13M/day at q90 · 1.45M at median"), (0.8, "Hypothesis · human approves")],
  "S5": [(0, "05 · Langfuse: 2m41s · $0.041 per run"), (0.6, "Approve click → live score")],
  "S6": [(0, "WAPE 0.073 vs 0.084 · 81% in q10–q90"), (0.6, "Forecasts stored — score us next week")],
 }
