@@ -237,21 +237,27 @@ MINIMAP_JS = r"""
   const TRACE = __TRACE__;
   const css = D.createElement('style');
   css.textContent = `
-  #pph-map {position:fixed; right:14px; bottom:14px; width:292px; z-index:99990; background:rgba(11,13,16,.94);
+  #pph-map {position:fixed; left:14px; bottom:14px; width:292px; z-index:999994; background:rgba(11,13,16,.94);
     border:2px solid #FF6B00; border-radius:10px; box-shadow:0 0 0 2px #0B0D10, 0 12px 30px rgba(0,0,0,.7);
     font:11px 'JetBrains Mono', ui-monospace, monospace; color:#94A3B8; image-rendering:pixelated;}
   #pph-map .hd {display:flex; justify-content:space-between; padding:6px 9px; border-bottom:1px solid #2A3241;}
   #pph-map .hd b {color:#FF6B00; letter-spacing:.06em;} #pph-map a {color:#FAFF69; text-decoration:none;}
-  #pph-map svg {display:block; margin:6px auto;}
+  #pph-map svg {display:block; margin:6px auto; width:calc(100% - 20px); height:auto;}
   #pph-map .now {padding:4px 9px 8px; color:#F8FAFC; min-height:28px; border-top:1px solid #2A3241;}
   #pph-map .now i {color:#94A3B8; font-style:normal;}
   #pph-map.min svg, #pph-map.min .now {display:none;}`;
   D.head.appendChild(css);
   const box = D.createElement('div'); box.id = 'pph-map';
   box.innerHTML = `<div class="hd"><b>◆ LANGFUSE TRACE · MINIMAP</b><span><a href="${TRACE.url}" target="_blank">open ↗</a> · <a href="#" class="tg">–</a></span></div>
-    <svg class="pg" width="272" height="132"></svg><svg class="tr" width="272" height="118"></svg>
+    <svg class="pg" viewBox="0 0 272 132"></svg><svg class="tr" viewBox="0 0 272 118"></svg>
     <div class="now">▶ <span class="t">orchestrator.plan</span> <i class="d">· patrol starting</i></div>`;
   D.body.appendChild(box);
+  function dock() {
+    const sb = D.querySelector('[data-testid="stSidebar"]');
+    const w = sb && sb.getAttribute('aria-expanded') === 'true' ? sb.getBoundingClientRect().width : 0;
+    box.style.width = (w > 160 ? Math.min(292, w - 28) : 292) + 'px';
+  }
+  dock(); W.addEventListener('resize', dock); setInterval(dock, 1000);
   box.querySelector('.tg').onclick = (e) => { e.preventDefault(); box.classList.toggle('min'); };
   const NS = 'http://www.w3.org/2000/svg';
   const el = (n, a, p) => { const e = D.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
@@ -291,7 +297,7 @@ MINIMAP_JS = r"""
   }
   pg.addEventListener('click', (e) => {
     const sc = scroller(), H = Math.max(sc.scrollHeight, W.innerHeight), k = Math.min(272 / W.innerWidth, 132 / H);
-    sc.scrollTo({top: e.offsetY / k - W.innerHeight / 2, behavior: 'smooth'});
+    sc.scrollTo({top: e.offsetY * 132 / pg.getBoundingClientRect().height / k - W.innerHeight / 2, behavior: 'smooth'});
   });
 
   // --- trace map: Langfuse spans as a pixel path the meerkat walks ---
