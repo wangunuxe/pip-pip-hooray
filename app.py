@@ -7,7 +7,8 @@ import pandas as pd
 import streamlit as st
 
 from radar.db import get_client
-from radar.rules import rule_verdict
+from radar.rules import growth_attribution, rule_verdict
+from radar.theme import apply_theme
 
 st.set_page_config(page_title="Pip Pip Hooray", layout="wide")
 ch = get_client()
@@ -17,8 +18,7 @@ def q(sql):
     return ch.query_df(sql)
 
 
-st.title("Pip Pip Hooray")
-st.caption("Signal over Noise · Timestral forecasts in ClickHouse · Mistral agents · every action waits for a human")
+apply_theme("Signal over Noise · Timestral forecasts in ClickHouse · Mistral agents · every action waits for a human")
 replay_default = os.getenv("PPH_REPLAY", "1").strip().lower() not in {"0", "false", "no", "off"}
 replay_mode = st.sidebar.toggle("Replay latest briefing (no LLM calls)", value=replay_default)
 
@@ -35,15 +35,18 @@ with tab_fleet:
           (SELECT argMax(run_id, tuple(made_at, run_id)) FROM radar.forecasts WHERE kind = 'live_share') AS live_run,
           concentration AS (
             SELECT package,
-                   argMax(n_countries, loaded_at) AS n_countries,
-                   argMax(top_country, loaded_at) AS top_country,
-                   argMax(top_country_share, loaded_at) AS top_country_share,
-                   argMax(top_installer, loaded_at) AS top_installer,
-                   argMax(top_installer_share, loaded_at) AS top_installer_share,
-                   argMax(top_version, loaded_at) AS top_version,
-                   argMax(top_version_share, loaded_at) AS top_version_share
+                   argMaxIf(total, loaded_at, window = 'recent') AS recent_total,
+                   argMaxIf(total, loaded_at, window = 'baseline') AS baseline_total,
+                   argMaxIf(n_countries, loaded_at, window = 'recent') AS n_countries,
+                   argMaxIf(top_country, loaded_at, window = 'recent') AS top_country,
+                   argMaxIf(top_country_share, loaded_at, window = 'recent') AS r_top_country_share,
+                   argMaxIf(top_country_share, loaded_at, window = 'baseline') AS base_top_country_share,
+                   argMaxIf(top_installer, loaded_at, window = 'recent') AS top_installer,
+                   argMaxIf(top_installer_share, loaded_at, window = 'recent') AS top_installer_share,
+                   argMaxIf(top_version, loaded_at, window = 'recent') AS top_version,
+                   argMaxIf(top_version_share, loaded_at, window = 'recent') AS top_version_share
             FROM radar.concentration
-            WHERE package IN ({package_list}) AND window = 'recent'
+            WHERE package IN ({package_list}) AND window IN ('recent', 'baseline')
             GROUP BY package
           ),
           share_detect AS (
@@ -98,7 +101,9 @@ with tab_fleet:
           )
         SELECT package, share_detect.days_above_q95, share_detect.lift,
                ci.ci_share_7d, ci.nonci_lift, ci.ci_split_available,
-               concentration.n_countries, concentration.top_country, concentration.top_country_share,
+               concentration.n_countries, concentration.top_country,
+               concentration.r_top_country_share AS top_country_share,
+               concentration.recent_total, concentration.baseline_total, concentration.base_top_country_share,
                concentration.top_installer, concentration.top_installer_share,
                concentration.top_version, concentration.top_version_share,
                top_day.top_day_share_7d, interval_width.interval_width_ratio,
@@ -116,6 +121,10 @@ with tab_fleet:
         cols = st.columns(4)
         for col, row in zip(cols, fleet.itertuples(index=False)):
             evidence = row._asdict()
+            evidence["top_country_share_of_increase"], evidence["rest_lift"] = growth_attribution(
+                row.recent_total, row.baseline_total,
+                row.top_country_share, row.base_top_country_share,
+            )
             evidence["ci_split_available"] = bool(evidence["ci_split_available"]) if not pd.isna(evidence["ci_split_available"]) else False
             verdict = rule_verdict(evidence)
 
@@ -140,6 +149,11 @@ with tab_fleet:
                 st.markdown(f"**Top installer**  `{installer}` ({percentage(row.top_installer_share)})")
                 version = "—" if pd.isna(row.top_version) else str(row.top_version)
                 st.markdown(f"**Top version**  `{version}` ({percentage(row.top_version_share)})")
+                rest_lift = "—" if evidence["rest_lift"] is None else f"{evidence['rest_lift']:.3f}×"
+                st.markdown(
+                    f"**Increase from top country · rest-of-world lift**  "
+                    f"{percentage(evidence['top_country_share_of_increase'])} · {rest_lift}"
+                )
                 st.markdown(f"**Top-day share · 7d**  {percentage(row.top_day_share_7d)}")
                 st.markdown(f"**Rule verdict**  `{verdict}`")
     else:

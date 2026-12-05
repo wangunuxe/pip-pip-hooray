@@ -56,6 +56,24 @@ def test_rule_verdict_order_and_missing_values():
     assert rule_verdict({"ci_split_available": True, "ci_share_7d": 0.8}) == "unclear"
 
 
+def test_rule_verdict_growth_attribution():
+    assert rule_verdict({
+        "top_country_share": 0.892,
+        "top_installer_share": 0.946,
+        "top_country_share_of_increase": 1.007,
+        "rest_lift": 0.974,
+    }) == "bot_or_ci"
+    assert rule_verdict({
+        "top_country_share": 0.492,
+        "top_installer_share": 0.904,
+        "top_country_share_of_increase": 0.345,
+        "rest_lift": 2.161,
+        "n_countries": 216,
+        "ci_split_available": True,
+        "nonci_lift": 1.5,
+    }) == "real_growth"
+
+
 def test_fleet_siblings_match_country_installer_and_lift_not_version():
     evidence = {
         "cchardet": {

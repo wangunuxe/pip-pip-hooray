@@ -9,7 +9,7 @@ import uuid
 
 from radar import forecast, llm
 from radar.db import get_client
-from radar.rules import rule_verdict
+from radar.rules import growth_attribution, rule_verdict
 from radar.watchlist import CLICKHOUSE_PACKAGES, COMPETITOR_PACKAGES
 
 VERDICTS = ["real_growth", "bot_or_ci", "one_off_spike", "unclear"]
@@ -38,11 +38,13 @@ Evidence fields:
 - nonci_lift: last-7-day non-CI daily average / previous-28-day non-CI daily average.
 - nonci_days_above_q95: days in the last 7 where non-CI downloads exceeded Timestral q95 of the non-CI series.
 - n_countries, top_country, top_country_share, top_installer, top_installer_share, top_version, top_version_share: latest-loaded recent-window concentration signals; base_* fields are their baseline-window counterparts.
+- top_country_share_of_increase: fraction of recent-vs-baseline growth attributable to the recent top country; rest_lift: recent daily downloads outside that country divided by its baseline daily average.
 - interval_width_ratio: average over the live share forecast horizon of (q90 - q10) / q50; values > 1.5 mean the forecast is wide.
 - fleet_siblings: other candidates with a matching top country and installer, both with concentrated country/installer signals and similar share lift.
 - ci_split_available: whether a recent CI split is available.
 Guidance:
 - PyPI's `ci` flag is unreliable. A shared single-country + single-installer (+ possibly single-version) fingerprint across unrelated packages rising together is a machine fleet even when ci=false; fleet_siblings is evidence of this.
+- Growth concentrated in one country while the rest of the world is flat (top_country_share_of_increase >= 0.9 and rest_lift < 1.2) indicates a mirror or machine source, even when ci=false.
 - uv dominance alone is normal for modern projects and is not a bot signal.
 - bot_or_ci: the fingerprint is fleet-like, or CI is at least half of recent downloads while non-CI lift is below 1.3.
 - real_growth: broad country coverage and rising non-CI activity support organic adoption.
@@ -225,6 +227,7 @@ def evidence(cands, det_share, det_total, det_nonci, as_of: dt.date, live_run: s
         GROUP BY package""").set_index("package")
     concentration = llm.sql("critic_concentration_evidence", f"""
         SELECT package, window,
+               argMax(total, loaded_at) AS total,
                argMax(n_countries, loaded_at) AS n_countries,
                argMax(top_country, loaded_at) AS top_country,
                argMax(top_country_share, loaded_at) AS top_country_share,
@@ -265,6 +268,7 @@ def evidence(cands, det_share, det_total, det_nonci, as_of: dt.date, live_run: s
         if p in intervals.index:
             e["interval_width_ratio"] = float(intervals.loc[p, "interval_width_ratio"])
         out[p] = e
+    concentration_totals = {}
     for r in concentration.itertuples():
         fields = {
             "n_countries": int(r.n_countries),
@@ -277,6 +281,20 @@ def evidence(cands, det_share, det_total, det_nonci, as_of: dt.date, live_run: s
         }
         prefix = "" if r.window == "recent" else "base_"
         out[r.package].update({f"{prefix}{key}": value for key, value in fields.items()})
+        concentration_totals.setdefault(r.package, {})[r.window] = (
+            float(r.total), float(r.top_country_share)
+        )
+    for package in cands:
+        windows = concentration_totals.get(package, {})
+        if "recent" in windows and "baseline" in windows:
+            increase_share, rest_lift = growth_attribution(
+                windows["recent"][0], windows["baseline"][0],
+                windows["recent"][1], windows["baseline"][1],
+            )
+        else:
+            increase_share, rest_lift = None, None
+        out[package]["top_country_share_of_increase"] = increase_share
+        out[package]["rest_lift"] = rest_lift
     _fleet_siblings(out, cands)
     return out
 
@@ -325,6 +343,7 @@ def run(request: str = "What should DevRel act on this week?", trigger: str = "m
     with propagate_attributes(session_id=run_id, trace_name="pip-pip-hooray-weekly", tags=["track4", trigger]), \
          lf.start_as_current_observation(name="orchestrator", as_type="agent", input={"request": request}) as root:
         trace_id = lf.get_current_trace_id()
+        lf.set_current_trace_as_public()
         ch.insert("radar.runs", [[run_id, dt.datetime.now().replace(microsecond=0), None, trigger, "", "running", trace_id, None]],
                   column_names=["run_id", "started_at", "finished_at", "trigger", "plan", "status", "langfuse_trace_id", "cost_usd"])
 
