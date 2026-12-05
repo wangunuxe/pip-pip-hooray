@@ -45,6 +45,8 @@ GUIDE_JS = r"""
   .pph-stamp.warn {color:#FF4B3E; border-color:#E10500;}
   .pph-stamp.good {color:#3DDC84; border-color:#3DDC84;}
   .pph-stamp.hold {color:#FFAF00; border-color:#FFAF00;}
+  .pph-off .pph-stamp {display:none;}
+  .pph-off .pph-checked {box-shadow:none !important;}
   @keyframes pph-stamp {0%{transform:scale(2.2) rotate(-6deg); opacity:0} 100%{transform:scale(1) rotate(-6deg); opacity:1}}
   `;
   D.head.appendChild(css);
@@ -153,7 +155,7 @@ GUIDE_JS = r"""
     }
   }
   D.addEventListener('click', (e) => { if (enabled) clickTarget = {x: e.clientX, y: e.clientY}; }, true);
-  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; }};
+  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; D.documentElement.classList.toggle('pph-off', !v); }};
   W.__pphMeerkat.setEnabled(__ENABLED__);
   patrol();
 })();
