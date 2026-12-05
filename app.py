@@ -10,7 +10,7 @@ from radar.db import get_client
 from radar.rules import growth_attribution, rule_verdict
 from radar.theme import apply_theme
 
-st.set_page_config(page_title="Pip Pip Hooray", layout="wide")
+st.set_page_config(page_title="Pip Pip Hooray", page_icon="assets/logo.png", layout="wide")
 ch = get_client()
 
 
