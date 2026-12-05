@@ -1,34 +1,38 @@
-# Pip Pip Hooray — Demo Script (3 min) + Judge Q&A
+# Pip Pip Hooray — Demo Script (≤ 3:15) + Judge Q&A
 
 Recorded from **pre-computed tables** (one full agent run already stored in ClickHouse + Langfuse). No live LLM calls during recording.
 
-> Real ClickPy data through 2026-12-03. Numbers still in `[brackets]` must be filled from the agent run before recording.
+> Real ClickPy data through 2026-12-03. Numbers still in `[brackets]` come from the real agent run (verdicts + trace URL) and must be filled before recording. Rehearse with a timer: hard stop at 3:15.
 
-## Script
+## Script (≤ 3:15 — judging slot is 5 min including Q&A)
 
-### 0:00–0:20 — Hook
-**Screen:** three charts side by side: cchardet, ansicolors, dask-expr — all spiking the same week.
-**Say:** "Three unrelated packages break out in the same week: ~1.55x lift, ~7 million downloads each in 7 days. PyPI's own `ci` flag says 98.2–99.8% of it is *not* CI. A detector that trusts the `ci` flag reports three breakouts."
+### 0:00–0:15 — Hook
+**Screen:** cchardet, ansicolors, dask-expr charts side by side, all spiking the same week.
+**Say:** "Three unrelated packages break out in the same week: ~1.55x lift, ~7 million downloads each. PyPI's `ci` flag says 98.2–99.8% of it is *not* CI. A detector that trusts that flag reports three breakouts. Watch."
 
-### 0:20–1:00 — The `ci` flag lies (D1)
-**Screen:** the three Critic cards, fingerprints aligned.
-**Say:** "Our Critic doesn't trust one field. It checks six signals: CI share, country spread, top installer, top version, single-day spike, and growth normalized by all of PyPI. All three have the same fingerprint: 98.8–99.4% from the US, 98.1–99.6% from pip, 95.7–99.9% on a single version. That's not three breakouts. It's one machine fleet. Verdict: bot traffic, ignore."
-**Say (contrast, one line):** "Compare agent-client-protocol: 1.71x lift, 216 countries, the US only 49%. That's real developers."
+### 0:15–1:00 — One click: plan, SQL, forecast
+**Action:** click **Generate this week's briefing** ("What should DevRel act on this week?").
+**Screen (fast cuts):** orchestrator plan → SQL calling `timestral_forecast(...)` → q10–q90 band with total + non-CI lines.
+**Say:** "Mistral Large 4 splits the question across five agents. The data agent measured a `[X%]` drop in total PyPI downloads since late August and switched everything to share-of-PyPI. Forecasts come from Timestral, called straight from ClickHouse SQL: 28-day quantile bands for 2,017 packages."
 
-### 1:00–1:50 — A real breakout, and where ClickHouse is losing (D2)
-**Screen:** real-breakout card: q10–q90 band, total line + non-CI line, competitor panel.
-**Say:** "`[package, e.g. agent-client-protocol]`: non-CI downloads above the q95 band on `[N]` of the last 7 days, normalized for PyPI's late-August drop. `[N]` countries, no dominant installer. Same window: `[competitor]` excess growth `[+X%]`, clickhouse-connect `[+Y%]`. Hypothesis: developers in this ecosystem are choosing `[competitor]`. Suggested action: build the integration — needs a human to approve."
-**Action:** click **Approve** → row in `devrel_actions` flips `pending → approved`.
-**Say (optional, 5 s):** "And when the band is too wide, we don't guess — the card says `needs_human` and gives no action."
+### 1:00–1:45 — Fleet vs organic (D1)
+**Screen:** Streamlit tab "Fleet vs organic": three cards, 6 signals each, plus agent-client-protocol.
+**Say:** "Six signals, not one field. All three share one fingerprint: 98.8–99.4% US, 98.1–99.6% pip, 95.7–99.9% one version. Not three breakouts — one machine fleet. Verdict: ignore. agent-client-protocol: 1.71x, 216 countries, the US only 49% — real developers."
+**Say (one line):** "The orchestrator doesn't waste effort on the fleet: it skips competitor benchmarking for bots and wide-interval packages."
 
-### 1:50–2:30 — Every step is traced (Langfuse)
-**Screen:** Langfuse trace of the same run.
-**Say:** "Mistral Large 4 splits the question and hands steps to five agents. Every prompt, every SQL query, the Timestral call made *from SQL*, latency and cost — `[$X]` for this run. Approvals are written back as a `critic_agreement` score."
+### 1:45–2:25 — Real breakout → where ClickHouse is behind (D2) → human gate
+**Screen:** real-breakout card: band, non-CI line, competitor panel.
+**Say:** "`[package]`: above q95 on `[N]` of the last 7 days, normalized. Same window: `[competitor]` excess growth `[+X%]`, clickhouse-connect `[+Y%]`. Hypothesis: developers here pick `[competitor]`. Action: build the integration — pending human approval."
+**Action:** click **Approve** → `devrel_actions` row flips `pending → approved`.
 
-### 2:30–3:00 — Proof (backtest + D5)
-**Screen:** backtest table, then the "misses" list.
-**Say:** "Held-out last 28 days on 2,017 packages: median WAPE 0.073 vs 0.084 for the seasonal-naive baseline (normalized by total PyPI), q10–q90 coverage 81% against an 80% target. Here's where we were wrong, and why. And today's 28-day forecasts are already stored in ClickHouse with a timestamp — check them yourselves next week."
-**Close:** "Pip Pip Hooray: which packages real developers pick, where ClickHouse is behind, and what to do this week."
+### 2:25–2:50 — Langfuse, live
+**Screen:** refresh the Langfuse trace of this run.
+**Say:** "Every prompt, SQL query, and tool call, with cost — `[$X]` for this run. The `orchestrator.route` span shows the short-circuit: `[N]` LLM calls saved. And the approval I just clicked is already here as scores: `critic_agreement`, `rule_vs_llm_agreement`, `human_gate_compliance`."
+
+### 2:50–3:15 — Proof
+**Screen:** backtest table → misses list.
+**Say:** "2,017 packages, last 28 days held out: median WAPE 0.073 vs 0.084 seasonal-naive, q10–q90 coverage 81%, q95 exceedance 4.75% against a 5% target. Here's where we were wrong. Today's forecasts are stored — score us next week."
+**Close:** "Pip Pip Hooray: who real developers pick, where ClickHouse is behind, what to do this week."
 
 ## Judge Q&A
 
@@ -58,3 +62,6 @@ No. Actions only go to the `devrel_actions` sandbox table as `pending`. No email
 
 **What did you get wrong?**
 Show the misses table: worst-coverage packages and the reason (release day, holidays, the August drop). Also: our first counter-example idea, cedarpy, turned out to be collapsing (0.11x) on the real data, so we dropped it — we check claims against data. Historical breakouts (uv, polars…) predate the `ci` field, so those backtests use total downloads only.
+
+**Why does the orchestrator skip some packages?**
+Machine-fleet and wide-interval packages get no recommendation anyway, so benchmarking them would only burn LLM calls. The skip is logged as an `orchestrator.route` span with `llm_calls_saved`.
