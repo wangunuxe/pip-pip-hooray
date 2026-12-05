@@ -61,4 +61,13 @@ Replay reads the stored plans, briefings, and Timestral forecast bands from Clic
 
 ## Built during the event
 
-`[List what was built today vs. pre-existing.]`
+Built today (2026-12-05):
+
+- ClickPy ingestion with silent-truncation detection and query splitting; data loaded into our own ClickHouse.
+- `timestral_forecast(...)` executable UDF, total and share-normalized forecasts, held-out backtest.
+- Critic rules: 6 signals, fleet fingerprint, growth attribution by country.
+- Mistral Large 4 orchestrator and sub-agents, conditional short-circuit routing, Langfuse traces and scores.
+- Human-gated action queue, competitor benchmark, Streamlit UI with replay mode.
+- Roaming pixel-meerkat guide and Langfuse trace minimap.
+
+Pre-existing: public ClickPy data, the Timestral-209M model, the Mistral, ClickHouse and Langfuse SDKs, Streamlit.
