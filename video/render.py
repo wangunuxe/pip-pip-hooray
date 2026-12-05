@@ -34,7 +34,8 @@ def caption_filters(sid, d, vals):
 
 def main():
     vals = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
-    os.makedirs("out", exist_ok=True); parts = []
+    os.makedirs("out", exist_ok=True)
+    parts = ["coldopen/coldopen.mp4"] if os.path.exists("coldopen/coldopen.mp4") else []
     for sid, _ in SEGMENTS:
         d = LEAD + dur(f"audio/{sid}.mp3") + TAIL
         vf = ",".join([f"scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30,tpad=stop_mode=clone:stop_duration={d}"]
