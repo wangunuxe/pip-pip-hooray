@@ -4,37 +4,48 @@ import streamlit as st
 YELLOW = "#FAFF69"
 STRIPES = ["#FFD800", "#FFAF00", "#FF8205", "#FA500F", "#E10500"]
 
-# Original pixel-art meerkat sentinel with radar waves.
-# X fur, B belly, H paws, D eye mask, O eye, N nose, T tail, A radar.
+# Original front-facing pixel-art meerkat sentinel.
+# K outline, X fur, S shading/tail, F face and belly, E eye mask, W eye, N nose, H paws.
 MEERKAT = [
-    "......XXXX..........",
-    ".....XXXXXX.....A...",
-    "....DXXXXXXX.....A.A",
-    "....DXDDDXXXX....A.A",
-    "....XXDODXXXXX...A.A",
-    ".....XXDDXXXXXN..A.A",
-    "......XXXXXX....A..A",
-    ".......XXXX.......A.",
-    "......XXXXXX........",
-    ".....XXBBBBXX.......",
-    ".....XXBBBHHH.......",
-    ".....XXBBBBXH.......",
-    ".....XXBBBBXX.......",
-    "....XXXBBBBXXX......",
-    "....XXXBBBBXXX......",
-    "....XXXBBBBXXX......",
-    ".....XXXBBXXX.......",
-    ".....XXXXXXXX.......",
-    ".....XX....XX.......",
-    "T....XX....XX.......",
-    "TT..XXX...XXX.......",
-    ".TTTTTT.............",
+    "......KKKKKK..............",
+    ".....KXXXXXXK.............",
+    "....KXXXXXXXXK............",
+    "...KXXXXXXXXXXK...........",
+    "..KSXXXXXXXXXXSK..........",
+    "..KSXEEXXXXEEXSK..........",
+    "...KEEWEXXEWEEK...........",
+    "...KXEEFFFFEEXK...........",
+    "....KXFFFFFFXK............",
+    "....KXFFFFFFXK............",
+    ".....KFFFFFFK.............",
+    ".....KFFNNFFK.............",
+    "......KKNNKK..............",
+    ".....KXXFFXXK.............",
+    ".....KXXFFXXK.............",
+    "....KXXXFFXXXK............",
+    "...KXXXFFFFXXXK...........",
+    "..KXXXXFFFFXXXXK..........",
+    "..KXXSSFFFFSSXXK..........",
+    "..KXXXKSSSSKXXXK..........",
+    "..KXXXKHKKHKXXXK..........",
+    "..KXXXXFFFFXXXXK..........",
+    "..KXXXXFFFFXXXXK..........",
+    ".KXXXXFFFFFFXXXXK.........",
+    ".KXXXXFFFFFFXXXXK.........",
+    ".KXXXXXFFFFXXXXXK.........",
+    ".KXXXXXXFFXXXXXXK.........",
+    ".KSXXXXXXXXXXXXSKKS.......",
+    "..KSXXXKKKKXXXSK.KSK......",
+    "..KXXXK....KXXXK.KSK......",
+    "..KXXXK....KXXXK..KSSK....",
+    ".KXXXXK....KXXXXK..KSSK...",
+    ".KKKKKK....KKKKKK...KKSSEK",
 ]
-PALETTE = {"X": "#FF8205", "T": "#E10500", "H": "#FFAF00", "D": "#3A1800",
-           "O": YELLOW, "N": "#2A1200", "B": "#FFD800", "A": YELLOW}
+PALETTE = {"K": "#2A1200", "X": "#FF8205", "S": "#D9480A", "F": "#FFD27A", "E": "#2A1200",
+           "W": YELLOW, "N": "#0B0B0B", "H": "#FFAF00"}
 
 
-def logo_svg(px: int = 4) -> str:
+def logo_svg(px: int = 3) -> str:
     cells = [
         f'<rect x="{x * px}" y="{y * px}" width="{px}" height="{px}" fill="{PALETTE[ch]}"/>'
         for y, line in enumerate(MEERKAT) for x, ch in enumerate(line) if ch in PALETTE
