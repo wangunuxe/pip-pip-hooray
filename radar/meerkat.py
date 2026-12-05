@@ -78,6 +78,7 @@ GUIDE_JS = r"""
     bubble.className = '';
   }
   function stamp(el, text, kind) {
+    el.classList.remove('pph-fix-warn', 'pph-fix-good', 'pph-fix-hold');
     el.classList.add('pph-checked', 'pph-fix-' + kind);
     let s = el.querySelector(':scope > .pph-stamp');
     if (!s) { s = D.createElement('div'); el.appendChild(s); }
@@ -139,7 +140,7 @@ GUIDE_JS = r"""
         if (clickTarget) { const c = clickTarget; clickTarget = null; await walkTo(c.x - 36, c.y - 130); await say('On it! Checking this spot.', '', 1400); continue; }
         const panel = activePanel();
         const todo = boxes(panel).map((el) => [el, judge(el)]).filter(([el, j]) => j && !visited.has(el));
-        boxes(panel).forEach((el) => { const j = judge(el); if (j && visited.has(el) && !el.querySelector(':scope > .pph-stamp')) stamp(el, j.stamp, j.kind); });
+        boxes(panel).forEach((el) => { const j = judge(el); const s = el.querySelector(':scope > .pph-stamp'); if (j && visited.has(el) && (!s || s.textContent !== j.stamp)) stamp(el, j.stamp, j.kind); });
         if (todo.length) { const [el, j] = todo[0]; visited.add(el); await inspect(el, j); await sleep(500); }
         else {
           const p = pos();
