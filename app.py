@@ -19,7 +19,32 @@ def q(sql):
     return ch.query_df(sql)
 
 
-apply_theme("Signal over Noise · Timestral forecasts in ClickHouse · Mistral agents · every action waits for a human")
+HEADER_SQL = """
+    WITH (SELECT argMax(run_id, started_at) FROM radar.runs WHERE status = 'done' AND trigger = 'manual') AS rid
+    SELECT rid AS run_id,
+           (SELECT any(langfuse_trace_id) FROM radar.runs WHERE run_id = rid) AS trace_id,
+           (SELECT any(cost_usd) FROM radar.runs WHERE run_id = rid) AS cost,
+           (SELECT count() FROM radar.critic_verdicts WHERE run_id = rid) AS n_verdicts,
+           (SELECT countIf(verdict != 'real_growth') FROM radar.critic_verdicts WHERE run_id = rid) AS skipped,
+           (SELECT countIf(verdict = rule_verdict) FROM radar.critic_verdicts WHERE run_id = rid) AS n_agree,
+           (SELECT count() FROM radar.devrel_actions WHERE run_id = rid) AS n_actions,
+           (SELECT countIf(status = 'pending') FROM radar.devrel_actions WHERE run_id = rid) AS n_pending,
+           (SELECT countIf(status IN ('pending', 'approved', 'rejected')) FROM radar.devrel_actions WHERE run_id = rid) AS n_gated
+"""
+header = q(HEADER_SQL).iloc[0]
+trace_url = f"https://cloud.langfuse.com/project/cmxae4c9f01eead0juafiai6a/traces/{header.trace_id}" if header.trace_id else None
+gate = f"{header.n_gated / header.n_actions:.0%}" if header.n_actions else "—"
+apply_theme(
+    "Signal over noise: catch real Python adoption before it peaks, ignore CI fleets, and park every action for a human.",
+    {"trace_url": trace_url, "trace_id": header.trace_id or "", "run_id": header.run_id,
+     "cost": "—" if pd.isna(header.cost) else f"${float(header.cost):.3f}",
+     "agreement": f"{header.n_agree / header.n_verdicts:.0%}" if header.n_verdicts else "—", "gate": gate, "pending": f"{header.n_pending}/{header.n_actions}"},
+    ["Mistral Large 4 · plan, route, short-circuit",
+     "Share-normalized · CI split · truncation-safe SQL",
+     "timestral_forecast() in ClickHouse · q10–q95",
+     f"Fleet fingerprint · {header.n_verdicts} verdicts",
+     f"T-7d cutoff · skipped for {header.skipped} non-breakouts",
+     f"{header.n_actions} cards · sandboxed until approval"])
 replay_default = os.getenv("PPH_REPLAY", "1").strip().lower() not in {"0", "false", "no", "off"}
 replay_mode = st.sidebar.toggle("Replay latest briefing (no LLM calls)", value=replay_default)
 with st.sidebar:
@@ -134,31 +159,41 @@ with tab_fleet:
             def percentage(value):
                 return "—" if value is None or pd.isna(value) else f"{float(value) * 100:.1f}%"
 
+            def text(value):
+                return "—" if value is None or pd.isna(value) else str(value)
+
+            badge_kind, badge_text, call_text = {
+                "bot_or_ci": ("bot", "CI_OR_BOT · machine fleet",
+                              "<b>Ignore.</b> One country, one installer, one version: the increase is a fleet, not developers. Benchmark skipped."),
+                "real_growth": ("real", "REAL GROWTH",
+                                "<b>Real breakout.</b> Spread across countries and installers. Draft outreach, waits for a human."),
+            }.get(verdict, ("warn", "NEEDS_HUMAN",
+                            "<b>Unclear.</b> Signals disagree or the interval is too wide. A human decides."))
+            lift = "—" if pd.isna(row.lift) else f"{float(row.lift):.2f}×"
+            forecast_daily = "—" if pd.isna(row.forecast_downloads_per_day) else f"{float(row.forecast_downloads_per_day):,.0f}"
+            countries = "—" if pd.isna(row.n_countries) else str(int(row.n_countries))
+            rest_lift = "—" if evidence["rest_lift"] is None else f"{evidence['rest_lift']:.3f}×"
+            role = "Organic contrast" if row.package == "agent-client-protocol" else "Fleet fingerprint comparison"
+            signals = [
+                ("CI share · 7d", percentage(row.ci_share_7d)),
+                ("Countries · top country", f"{countries} · {text(row.top_country)} ({percentage(row.top_country_share)})"),
+                ("Top installer", f"{text(row.top_installer)} ({percentage(row.top_installer_share)})"),
+                ("Top version", f"{text(row.top_version)} ({percentage(row.top_version_share)})"),
+                ("Increase from top country · rest-of-world lift",
+                 f"{percentage(evidence['top_country_share_of_increase'])} · {rest_lift}"),
+                ("Top-day share · 7d", percentage(row.top_day_share_7d)),
+            ]
+            sig_html = "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in signals)
             with col.container(border=True):
-                st.markdown(f"### {row.package}")
-                if row.package == "agent-client-protocol":
-                    st.caption("Organic contrast")
-                else:
-                    st.caption("Fleet fingerprint comparison")
-                st.metric("Share lift", "—" if pd.isna(row.lift) else f"{float(row.lift):.2f}×")
-                forecast_daily = "—" if pd.isna(row.forecast_downloads_per_day) else f"{float(row.forecast_downloads_per_day):,.0f}"
-                st.metric("Forecast · downloads/day", forecast_daily)
-                st.caption("normalized to all-PyPI baseline")
-                st.markdown(f"**CI share · 7d**  {percentage(row.ci_share_7d)}")
-                countries = "—" if pd.isna(row.n_countries) else str(int(row.n_countries))
-                country = "—" if pd.isna(row.top_country) else str(row.top_country)
-                st.markdown(f"**Countries · top country**  {countries} · {country} ({percentage(row.top_country_share)})")
-                installer = "—" if pd.isna(row.top_installer) else str(row.top_installer)
-                st.markdown(f"**Top installer**  `{installer}` ({percentage(row.top_installer_share)})")
-                version = "—" if pd.isna(row.top_version) else str(row.top_version)
-                st.markdown(f"**Top version**  `{version}` ({percentage(row.top_version_share)})")
-                rest_lift = "—" if evidence["rest_lift"] is None else f"{evidence['rest_lift']:.3f}×"
                 st.markdown(
-                    f"**Increase from top country · rest-of-world lift**  "
-                    f"{percentage(evidence['top_country_share_of_increase'])} · {rest_lift}"
-                )
-                st.markdown(f"**Top-day share · 7d**  {percentage(row.top_day_share_7d)}")
-                st.markdown(f"**Rule verdict**  `{verdict}`")
+                    f'<div class="pph-k"><h3>{row.package}</h3><span class="pph-pill">{role}</span></div>'
+                    f'<span class="pph-v {badge_kind}">{badge_text}</span>'
+                    f'<div class="pph-big">{lift}</div><div class="pph-small">share lift vs Timestral median (7d)</div>'
+                    f'<div class="pph-big" style="font-size:1.15rem">{forecast_daily}<span class="pph-small"> /day forecast</span></div>'
+                    f'<div class="pph-small">normalized to all-PyPI baseline</div>'
+                    f'<div class="pph-sig">{sig_html}<div><span>Rule verdict</span><b>{verdict}</b></div></div>'
+                    f'<div class="pph-call {badge_kind}">{call_text}</div>',
+                    unsafe_allow_html=True)
     else:
         st.info("No fleet comparison data is available yet.")
 

@@ -131,6 +131,8 @@ GUIDE_JS = r"""
     if (j.kind === 'warn') mk.classList.add('alarm');
     if (j.kind === 'good') mk.classList.add('cheer');
     stamp(el, j.stamp, j.kind);
+    D.dispatchEvent(new CustomEvent('pph-step', {detail: {kind: j.kind, stamp: j.stamp, queue: !!el.querySelector('button'),
+      pkg: (grab(el.innerText || '', /^\s*([A-Za-z0-9_.\-]+)/) || '').trim()}}));
     await say(j.say, j.kind, 3600);
     mk.classList.remove('alarm', 'cheer');
   }
@@ -154,17 +156,161 @@ GUIDE_JS = r"""
       } finally { busy = false; }
     }
   }
-  D.addEventListener('click', (e) => { if (enabled) clickTarget = {x: e.clientX, y: e.clientY}; }, true);
-  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; D.documentElement.classList.toggle('pph-off', !v); }};
+  D.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#pph-map')) return; if (enabled) clickTarget = {x: e.clientX, y: e.clientY}; }, true);
+  W.__pphMeerkat = {setEnabled(v) { enabled = v; mk.style.display = v ? 'block' : 'none'; const m = D.getElementById('pph-map'); if (m) m.style.display = v ? 'block' : 'none'; D.documentElement.classList.toggle('pph-off', !v); }};
   W.__pphMeerkat.setEnabled(__ENABLED__);
   patrol();
 })();
 """
 
 
+TRACE_FILE = Path(__file__).resolve().parent.parent / "assets" / "trace_final.json"
+
+MINIMAP_JS = r"""
+(function () {
+  const W = window.parent || window, D = W.document;
+  if (D.getElementById('pph-map')) return;
+  const TRACE = __TRACE__;
+  const css = D.createElement('style');
+  css.textContent = `
+  #pph-map {position:fixed; right:14px; bottom:14px; width:292px; z-index:99990; background:rgba(11,13,16,.94);
+    border:2px solid #FF6B00; border-radius:10px; box-shadow:0 0 0 2px #0B0D10, 0 12px 30px rgba(0,0,0,.7);
+    font:11px 'JetBrains Mono', ui-monospace, monospace; color:#94A3B8; image-rendering:pixelated;}
+  #pph-map .hd {display:flex; justify-content:space-between; padding:6px 9px; border-bottom:1px solid #2A3241;}
+  #pph-map .hd b {color:#FF6B00; letter-spacing:.06em;} #pph-map a {color:#FAFF69; text-decoration:none;}
+  #pph-map svg {display:block; margin:6px auto;}
+  #pph-map .now {padding:4px 9px 8px; color:#F8FAFC; min-height:28px; border-top:1px solid #2A3241;}
+  #pph-map .now i {color:#94A3B8; font-style:normal;}
+  #pph-map.min svg, #pph-map.min .now {display:none;}`;
+  D.head.appendChild(css);
+  const box = D.createElement('div'); box.id = 'pph-map';
+  box.innerHTML = `<div class="hd"><b>◆ LANGFUSE TRACE · MINIMAP</b><span><a href="${TRACE.url}" target="_blank">open ↗</a> · <a href="#" class="tg">–</a></span></div>
+    <svg class="pg" width="272" height="132"></svg><svg class="tr" width="272" height="118"></svg>
+    <div class="now">▶ <span class="t">orchestrator.plan</span> <i class="d">· patrol starting</i></div>`;
+  D.body.appendChild(box);
+  box.querySelector('.tg').onclick = (e) => { e.preventDefault(); box.classList.toggle('min'); };
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a, p) => { const e = D.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+  const pg = box.querySelector('.pg'), tr = box.querySelector('.tr');
+  const col = {warn:'#FF7A33', good:'#34D399', hold:'#FAFF69'};
+
+  // --- page minimap (LoL style): page boxes, camera, meerkat trail ---
+  const trail = [];
+  function scroller() {
+    for (const s of [D.querySelector('[data-testid="stMain"]'), D.querySelector('[data-testid="stAppViewContainer"]'), D.scrollingElement])
+      if (s && s.scrollHeight > s.clientHeight + 4) return s;
+    return D.scrollingElement;
+  }
+  function drawPage() {
+    const sc = scroller(), H = Math.max(sc.scrollHeight, W.innerHeight), Wd = W.innerWidth;
+    const k = Math.min(272 / Wd, 132 / H), ox = (272 - Wd * k) / 2;
+    pg.innerHTML = '';
+    el('rect', {x: ox, y: 0, width: Wd * k, height: H * k, fill: '#13171F', stroke: '#2A3241'}, pg);
+    const panel = [...D.querySelectorAll('[role="tabpanel"]')].find((p) => p.offsetParent !== null && !p.hidden) || D.body;
+    const cards = [...D.querySelectorAll('.pph-card'), ...panel.querySelectorAll('[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stVerticalBlock"]')]
+      .filter((b) => parseFloat(getComputedStyle(b).borderTopWidth) > 0 && b.offsetHeight > 40);
+    for (const b of cards) {
+      const r = b.getBoundingClientRect();
+      const kind = ['warn', 'good', 'hold'].find((c) => b.classList.contains('pph-fix-' + c));
+      el('rect', {x: ox + r.left * k, y: (r.top + sc.scrollTop) * k, width: Math.max(2, r.width * k), height: Math.max(2, r.height * k),
+        fill: kind ? col[kind] + '55' : '#1A202C', stroke: kind ? col[kind] : '#2A3241', 'stroke-width': 1}, pg);
+    }
+    el('rect', {x: ox + 1, y: sc.scrollTop * k, width: Wd * k - 2, height: W.innerHeight * k, fill: 'none', stroke: '#F8FAFC', 'stroke-width': 1.2, 'stroke-dasharray': '3 2'}, pg);
+    const mk = D.getElementById('pph-mk');
+    if (mk && mk.style.display !== 'none') {
+      const r = mk.getBoundingClientRect(), x = ox + (r.left + r.width / 2) * k, y = (r.top + r.height * 0.8 + sc.scrollTop) * k;
+      const last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - x, last[1] - y) > 1.5) { trail.push([x, y]); if (trail.length > 140) trail.shift(); }
+      if (trail.length > 1) el('polyline', {points: trail.map((p) => p.join(',')).join(' '), fill: 'none', stroke: '#FF6B00', 'stroke-width': 1.6, 'stroke-dasharray': '2 2'}, pg);
+      el('rect', {x: x - 3, y: y - 3, width: 6, height: 6, fill: '#FAFF69', stroke: '#0B0D10'}, pg);
+    }
+  }
+  pg.addEventListener('click', (e) => {
+    const sc = scroller(), H = Math.max(sc.scrollHeight, W.innerHeight), k = Math.min(272 / W.innerWidth, 132 / H);
+    sc.scrollTo({top: e.offsetY / k - W.innerHeight / 2, behavior: 'smooth'});
+  });
+
+  // --- trace map: Langfuse spans as a pixel path the meerkat walks ---
+  const N = TRACE.nodes, per = Math.ceil(N.length / 2);
+  const P = N.map((n, i) => { const row = Math.floor(i / per), c = i % per, cx = row ? per - 1 - c : c;
+    return [22 + cx * (228 / Math.max(per - 1, 1)), 26 + row * 62]; });
+  const visited = new Set([0]); let cur = 0; const path = [0];
+  function drawTrace() {
+    tr.innerHTML = '';
+    el('polyline', {points: P.map((p) => p.join(',')).join(' '), fill: 'none', stroke: '#2A3241', 'stroke-width': 3}, tr);
+    el('polyline', {points: path.map((i) => P[i].join(',')).join(' '), fill: 'none', stroke: '#FF6B00', 'stroke-width': 2, 'stroke-dasharray': '3 2'}, tr);
+    N.forEach((n, i) => {
+      const [x, y] = P[i], on = visited.has(i);
+      const g = el('g', {style: 'cursor:pointer'}, tr);
+      el('title', {}, g).textContent = `${n.name} · ${n.type} · ${n.secs.toFixed(1)}s`;
+      el('rect', {x: x - 7, y: y - 7, width: 14, height: 14, fill: on ? (n.color || '#FF6B00') : '#13171F', stroke: i === cur ? '#FAFF69' : '#2A3241', 'stroke-width': i === cur ? 2.4 : 1.2}, g);
+      const t = el('text', {x: x, y: y + (i < per ? -12 : 22), 'text-anchor': 'middle', fill: on ? '#F8FAFC' : '#94A3B8', 'font-size': 8.5}, g);
+      t.textContent = n.short;
+      g.addEventListener('click', () => W.open(TRACE.url, '_blank'));
+    });
+    const [x, y] = P[cur];
+    el('image', {href: TRACE.sprite, x: x - 9, y: y - 30, width: 18, height: 29}, tr);
+  }
+  const idx = (name) => Math.max(0, N.findIndex((n) => n.name === name));
+  function goTo(target, note) {
+    if (target < cur) { path.length = 0; path.push(0); cur = 0; }
+    for (let i = cur + 1; i <= target; i++) { visited.add(i); path.push(i); }
+    cur = target; drawTrace();
+    box.querySelector('.t').textContent = N[cur].name;
+    box.querySelector('.d').textContent = '· ' + note;
+  }
+  D.addEventListener('pph-step', (e) => {
+    const d = e.detail;
+    if (d.queue) {
+      goTo(idx('drafter'), `${d.pkg} card drafted`);
+      setTimeout(() => goTo(N.length - 1, `${d.pkg} → ${d.stamp}`), 1500);
+    } else {
+      goTo(idx('critic'), `${d.pkg}: critic → ${d.stamp}`);
+      setTimeout(() => goTo(d.kind === 'good' ? idx('sql:competitor_benchmark') : idx('orchestrator.route'),
+        d.kind === 'good' ? `${d.pkg}: benchmark vs competitors` : `${d.pkg}: route skips benchmark (LLM call saved)`), 1500);
+    }
+  });
+  drawTrace();
+  setTimeout(() => goTo(idx('critic') - 1, 'data + Timestral forecasts loaded'), 1200);
+  setInterval(drawPage, 250);
+})();
+"""
+
+NODE_COLORS = {"AGENT": "#FAFF69", "GENERATION": "#FF6B00", "EVALUATOR": "#FF7A33", "SPAN": "#38BDF8", "TOOL": "#38BDF8"}
+SHORT = {"orchestrator.plan": "plan", "data_agent": "data", "forecast_agent": "timestral", "forecast_agent.nonci": "non-CI",
+         "data_agent.ci_recovery": "ci split", "critic": "critic", "orchestrator.route": "route",
+         "sql:competitor_benchmark": "bench", "drafter": "drafter", "orchestrator.final": "final", "human.gate": "human"}
+
+
+def trace_nodes() -> dict:
+    """Ordered agent steps of the stored final Langfuse trace (replay-safe, no API call)."""
+    import datetime as dt
+
+    data = json.loads(TRACE_FILE.read_text())
+    obs = data["observations"]
+    root = next(o["id"] for o in obs if not o["parentObservationId"])
+    nodes = []
+    for o in obs:
+        if o["name"] not in SHORT or (o["parentObservationId"] in (None,) and o["name"] != "orchestrator.plan"):
+            continue
+        t0 = dt.datetime.fromisoformat(o["startTime"].replace("Z", "+00:00"))
+        t1 = dt.datetime.fromisoformat((o["endTime"] or o["startTime"]).replace("Z", "+00:00"))
+        if o["parentObservationId"] != root and o["name"] != "sql:competitor_benchmark":
+            continue
+        nodes.append({"name": o["name"], "type": o["type"], "short": SHORT[o["name"]],
+                      "secs": (t1 - t0).total_seconds(), "color": NODE_COLORS.get(o["type"], "#FF6B00")})
+    order = list(SHORT)
+    nodes.sort(key=lambda n: order.index(n["name"]))
+    nodes.append({"name": "human.gate", "type": "APPROVAL", "short": "human", "secs": 0.0, "color": "#34D399"})
+    return {"url": data["url"], "nodes": nodes}
+
+
 def meerkat_guide(enabled: bool = True):
     sprite = "data:image/png;base64," + base64.b64encode(SPRITE.read_bytes()).decode()
+    trace = trace_nodes()
+    trace["sprite"] = sprite
     code = GUIDE_JS.replace("__SPRITE__", sprite).replace("__ENABLED__", "true" if enabled else "false")
+    code += MINIMAP_JS.replace("__TRACE__", json.dumps(trace))
     components.html(
         "<script>const d = window.parent.document; const s = d.createElement('script');"
         f"s.textContent = {json.dumps(code)}; d.body.appendChild(s);</script>",
